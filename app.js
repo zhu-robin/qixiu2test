@@ -68,7 +68,7 @@ function question(id,i){
  const s=data.session,q=byId.get(id),a=s.picks[id]||[],locked=s.done||s.lock[id]
  return `<section id="item${i}"><small>第 ${i+1} 题 · ${type(q)}　${esc(point(q))}</small>
  <h2 style="white-space:pre-wrap">${esc(q.title)}</h2>
- ${q.options.map((v,j)=>`<button class="option ${a.includes(j)?'selected':''}" data-act="pick" data-arg="${i},${j}" aria-pressed="${a.includes(j)}" ${locked?'disabled':''}>${'ABCDEF'[j]}　${esc(v)}</button>`).join('')}
+ ${q.options.map((v,j)=>`<button class="option ${a.includes(j)?'selected':''}" data-act="pick" data-arg="${i},${j}" aria-pressed="${a.includes(j)}" ${locked||!v?'disabled':''}>${'ABCDEF'[j]}　${esc(v||"原表选项为空")}</button>`).join('')}
  ${locked?`<p class="${correct(q,a)?'good':'bad'}">${!a.length?'未答':correct(q,a)?'正确':'错误'} · 你的答案 ${letters(a)} · 标准答案 ${letters(q.right)}</p>`:s.exam?'交卷后显示答案':btn('grade','确认答案','primary',i,!a.length)}</section>`
 }
 function show(jump=true){
@@ -201,7 +201,7 @@ async function init(){
   if(!window.XLSX)throw Error('本地 Excel 解析库加载失败')
   for(const ext of ['xls','xlsx']){
    try{
-    const r=await fetch('./题库.'+ext,{signal:AbortSignal.timeout(20000),cache:'no-cache'})
+    const r=await fetch('./题库.'+ext,{signal:typeof AbortSignal.timeout==='function'?AbortSignal.timeout(180000):undefined,cache:'default'})
     if(!r.ok)continue
     const bytes=await r.arrayBuffer()
     if(![208,80].includes(new Uint8Array(bytes)[0]))continue
@@ -221,3 +221,4 @@ async function init(){
  finally{clearTimeout(timer)}
 }
 init()
+
