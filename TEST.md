@@ -8,5 +8,5 @@
 - 解析器锁定 0.20.3，对照 [原型污染公告](https://github.com/advisories/GHSA-4r6h-8v6p-xvw6) 和 [正则拒绝服务公告](https://github.com/advisories/GHSA-5pgg-2g8v-p4x9)。仅核对这些已知风险，未做全面安全审计。运行时解析本地同站题库，记录不上传。静态题库仍能被下载。
 
 ## 线上基线与局限
-原站 https://zhu-robin.github.io/qixiu2test/ 返回 HTTP 200，首页与 38fbd2f 一致。题库首次 30 秒超时，第二次 69.16 秒下载完整，HTTP 200，Git blob 一致。新版超时延长到 180 秒。单一网络样本不代表校网实测。未做真实手机、微信内置浏览器或多运营商测试。GitHub 写入 403，本机无登录，尚无远端 PR、合并或 V2 Pages 验收。
+原站 https://zhu-robin.github.io/qixiu2test/ 返回 HTTP 200，首页与 38fbd2f 一致。题库首次 30 秒超时，第二次 69.16 秒下载完整，HTTP 200，Git blob 一致。新版超时延长到 180 秒。单一网络样本不代表校网实测。未做真实手机、微信内置浏览器或多运营商测试。已通过 GitHub CLI 推送分支与备份标签。合并及部署状态见 [PR #1](https://github.com/zhu-robin/qixiu2test/pull/1) 和 Pages 运行记录。
 旧版独有的 62 条错误解析 ID 不推断迁移，旧键保留。重复答案冲突请复核 Sheet1 第 541/520、543/521、2937/2867 行。第 1920 行中间空选项不可选，序号不移动。知识点仅 KP0001 或未标注，专业细分需教师提供映射。模拟测试只在当前界面延迟反馈，不具备防作弊能力。闭源接口未实施，相关验证见 PRIVATE.md。
