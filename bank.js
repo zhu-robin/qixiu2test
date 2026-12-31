@@ -139,7 +139,7 @@
       for (let r = start; r < rows.length; r++) {
         let row = rows[r] || [];
         if (!row.some(cellText)) continue;
-        if (!map && /^IP\d+$/i.test(row[0]) && row.length===13) row=['',...row];
+        if (!map && rows[0].length===13 && /^IP\d+$/i.test(rows[0][0])) row=['',...row];
         if (row[0]==='题目编号' && row[13]==='正确答案') continue;
         const loc=sheetName+' #'+(r+1);
         const warn=msg=>issues.push(loc+' '+msg);
@@ -223,6 +223,7 @@
 
     return { questions: all, stats, issues };
   }
+
 
 
 
