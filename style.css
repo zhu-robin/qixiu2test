@@ -18,3 +18,60 @@ dialog{margin:auto;width:min(94%,680px);max-height:85dvh}dialog::backdrop{backgr
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(55px,1fr));gap:5px;margin:14px 0}.cards button{padding:3px}
 article{border-top:1px solid var(--line);padding:12px 0}
 @media(max-width:500px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 8px}button,select{padding:9px 7px}nav button{font-size:14px}header button{min-height:36px;padding:4px}main{padding-top:12px}}
+
+
+/* Training dashboard */
+body{--accent:#12665e;--bg:#f1f5f5;font-family:"Microsoft YaHei",system-ui,sans-serif}
+body.dark{--accent:#66e7cd;--bg:#101922}
+main{max-width:860px;padding-bottom:54px}
+h1{margin:14px 0 19px;letter-spacing:-.02em}
+h1 small{font:600 14px system-ui;vertical-align:middle}
+header span{font-weight:600;letter-spacing:.08em}
+#notice:empty{display:none}
+section{box-shadow:0 4px 14px #11354a06}
+.hero{background:linear-gradient(115deg,#102e40,#105652);border:0;color:#fff;display:grid;grid-template-columns:1fr auto;align-items:center;gap:18px;padding:28px 32px}
+.hero h2{font-size:30px;line-height:1.2;margin:10px 0}
+.phase{font-size:14px;color:#9af3d8;font-weight:bold}
+.desc,.herofoot{font-size:14px;color:#d7e7e8}
+.launch{margin-top:18px;background:#8ff6cc;color:#0e373b;border:none;font-weight:700;padding:12px 24px}
+.herofoot{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;border-top:1px solid #ffffff38;padding-top:10px}
+.herofoot button{color:white;background:transparent;border-color:#ffffff44;min-height:36px;padding:6px 10px}
+.dial{width:146px;aspect-ratio:1;border-radius:50%;background:conic-gradient(#85f6c8 var(--fill),#ffffff25 0);padding:10px}
+.dial div{display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:50%;height:100%;background:#10454a}
+.dial b{font:700 38px/1.2 system-ui}
+.dial span{color:#def2ec;font-size:14px}
+.overview progress{height:13px;margin:10px 0;accent-color:#138473}
+.overview .metrics{font-size:14px;color:var(--muted)}
+.overview b{color:var(--ink)}
+.overview .metrics:first-child b{font-size:16px}
+.tools{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-bottom:16px}
+.tools button{padding:14px 4px;font-weight:600;border-radius:12px}
+.primary,.selected{background:#10695e;border-color:#10695e}
+.playing main{padding-bottom:135px}
+.playing h1{display:none}
+.playing header{margin-bottom:12px}
+.playing section:first-child h2{font-size:16px;margin:0}
+.playing section:first-child .row{margin-top:10px;gap:8px}
+.playing .row label{display:flex;align-items:center;gap:6px}
+.playing .row select{margin:0;width:auto}
+.playing .row button,.playing .row select{font-size:14px;min-height:40px;padding:6px 9px}
+.option{padding:14px;line-height:1.55}
+nav{z-index:2;box-shadow:0 -4px 18px #0c344307}
+@media(max-width:560px){
+ main{padding:12px 12px 40px}
+ .hero{padding:18px 15px 12px;gap:13px 4px}
+ .hero h2{font-size:25px}
+ .phase,.desc,.herofoot{font-size:12px}
+ .launch{padding:10px 12px;font-size:15px;margin-top:12px}
+ .dial{width:clamp(80px,26vw,116px);padding:6px}
+ .dial b{font-size:26px}.dial span{font-size:12px}
+ .tools{grid-template-columns:1fr 1fr}
+ .tools button{padding:10px 5px;font-size:15px}
+ .overview .metrics b{font-size:18px}
+ .overview .metrics{font-size:13px;gap:6px}
+ .playing section{margin-bottom:10px}
+ .playing section:first-child{font-size:13px}
+ .playing h2{font-size:18px}
+ nav{gap:4px}
+ nav button{padding:8px 6px}
+}
