@@ -21,16 +21,57 @@ function summary(list){
  }
  return {total,right,count,wrong,accuracy:rate(right,total)}
 }
+let advance
+function dashboard(h){
+ const p=plan(),s=data.session,resume=s&&!s.done
+ const pct=Math.min(100,Math.floor(100*p.done/p.goal))
+ const count=fn=>bank.filter(q=>fn(data.history[q.id])).length
+ return `<section class="hero"><div><div class="phase">第${p.index}天 · ${p.phase} · 目标210分</div>
+ <h2>今日训练</h2>
+ <div class="desc">新题 ${p.newDone}　复习 ${p.done-p.newDone}　待订正 ${p.retry.length}</div>
+ ${resume?btn('resume','继续练习 · 第 '+(s.pos+1)+' 题  →','launch'):p.next.length?btn('today','开始训练 · '+p.next.length+' 题  →','launch'):btn('stats','今日完成 · 查看统计','launch')}
+ </div><div class="dial" style="--fill:${pct*3.6}deg"><div><b>${p.done}</b><span>/ ${p.goal} 题</span></div></div>
+ <div class="herofoot"><span>每题每天计一次 · 到期未练 ${p.due} 题</span>${btn('settings','计划设置')}</div></section>
+ <section class="overview"><div class="metrics"><b>题库进度</b><span>${h.count} / ${bank.length}　${rate(h.count,bank.length)}</span></div>
+ <progress value="${h.count}" max="${bank.length}"></progress>
+ <div class="metrics"><div>累计正确率<b>${h.accuracy}</b></div><div>待复习错题<b>${h.wrong}</b></div><div>稳定掌握<b>${count(x=>x?.level===5)}</b></div></div></section>
+ <div class="tools">${btn('wrong','错题本 · '+h.wrong)}${btn('special','蒙对 · '+count(x=>x?.guess),'','guess') }${btn('special','收藏 · '+count(x=>x?.star),'','star') }${btn('stats','学习报告')}</div>`
+}
+function settings(){
+ popup(`<h2>85 天训练计划</h2><label>每天练习的不同题数（10–500）<input id="goal" type="number" min="10" max="500" value="${plan().goal}"></label>
+ <label>起始日期<input type="date" id="since" max="${dateLabel(localDay())}" value="${dateLabel(data.startDay??localDay())}"></label>
+ <p>第 1–15 天覆盖全库，16–35 天巩固错题，36–55 天专项强化，56–75 天模拟，最后 10 天冲刺。按起始日期计算，非官方倒计时。</p>
+ <p>自动目标依次为 250、250、250、150、100 题。每日新题优先占八成，剩余名额按到期情况补足。每组最多 50 题。</p>
+ ${btn('setGoal','保存固定目标','primary')} ${btn('resetGoal','使用自动目标')}`)
+}
+function dateLabel(n){return new Date(n*86400000).toISOString().slice(0,10)}
+function quick(list){
+ if(!list.length)return alert('暂无符合条件的题目')
+ if(data.session&&!data.session.done&&!confirm('替换未完成的练习？已确认的记录会保留。'))return
+ data.session={ids:list.slice(0,50).map(q=>q.id),exam:false,fast:true,size:1,pos:0,picks:{},lock:{},done:false}
+ show()
+}
+function feedback(id,i){
+ const h=data.history[id]
+ return `<div class="row"><small>${levels[levelOf(h)]}</small>${correct(byId.get(id),data.session.picks[id])?btn('guess',h.guess?'已加入复习':'蒙对了','',i,h.guess):''}${btn('star',h.star?'★ 已收藏':'☆ 收藏','',i)}</div>`
+}
+function confirmOne(i){
+ const s=data.session,id=s.ids[i]
+ if(s.lock[id])return
+ grade(id);s.pos=i;show(false)
+ if(s.fast&&data.auto&&s.size===1&&i+1<s.ids.length&&correct(byId.get(id),s.picks[id])){
+  advance=setTimeout(()=>{if(active&&data.session===s&&!s.done&&s.pos===i&&!$('dialog').open)act('next')},1500)
+ }
+}
+
 function home(){
+ clearTimeout(advance);document.body.classList.remove('playing')
+ if(data.startDay==null)data.startDay=localDay()
  active=false
  const h=summary(bank)
- $('app').innerHTML=`<section><h2>学习进度</h2>
- <div class="metrics">已练习 ${h.count} / ${bank.length} 题<strong>${rate(h.count,bank.length)}</strong></div>
- <progress value="${h.count}" max="${bank.length}"></progress>
- <div class="metrics"><div>累计正确率<b>${h.accuracy}</b></div><div>累计作答<b>${h.total}</b></div><div>待复习<b>${h.wrong}</b></div></div></section>
- <section><h2>安排练习</h2><div class="grid">
- ${select('feedback','反馈方式',['练习模式','模拟测试'])}
- ${select('scope','练习范围',['全部题库','待复习错题','未答题','历史错题'])}
+ $('app').innerHTML=`${dashboard(h)}<section><h2>自选练习</h2><div class="grid">
+ ${select('feedback','反馈方式',['练习模式','模拟测试','极速刷题'])}
+ ${select('scope','练习范围',['全部题库','待复习错题','未答题','历史错题','顽固错题','蒙对的题','我的收藏','到期复习'])}
  ${select('module','专业模块 / 工作表',['全部',...unique(bank.flatMap(modules))])}
  <div id="points"></div>
  ${select('kind','题型',['全部','单选','多选','判断'])}
@@ -39,7 +80,7 @@ function home(){
  ${select('size','每页题数',[1,5,10,20,50])}
  <label hidden id="customLabel">自定义题数<input id="custom" type="number" min="1" value="30"></label></div>
  <p id="available"></p><div class="row">${btn('start','开始练习','primary')}${data.session?btn('resume',data.session.done?'回看结果':'继续练习'):''}</div></section>
- <section class="row">${btn('wrong','错题本')}${btn('stats','学习统计')}${btn('csv','导出错题 CSV')}${btn('backup','备份 JSON')}${btn('restore','恢复数据')}${btn('clear','清空记录','bad')}</section>
+ <section class="row">${btn('csv','导出错题 CSV')}${btn('backup','备份 JSON')}${btn('restore','恢复数据')}${btn('clear','清空记录','bad')}</section>
  <footer>仅保存在本浏览器。更换设备前请备份。模块未配置时按工作表显示。</footer>`
  updatePoints();countPool();scrollTo(0,0)
 }
@@ -49,7 +90,7 @@ function pool(){
  return modulePool().filter(q=>{
   const h=data.history[q.id]
   return (!$('point').selectedIndex||point(q)===$('point').value)&&(!$('kind').selectedIndex||type(q)===$('kind').value)&&
-  [true,review(h),!h,h?.wrong][$('scope').selectedIndex]
+  [true,review(h),!h,h?.wrong,review(h)&&h.wrong>=3,h?.guess,h?.star,h&&(h.due??0)<=localDay()][$('scope').selectedIndex]
  })
 }
 function countPool(){
@@ -61,7 +102,7 @@ function start(){
  if(!list.length)return alert('当前范围没有题目')
  if(!Number.isSafeInteger(n)||n<1)return alert('请输入正整数')
  if(data.session&&!data.session.done&&!confirm('替换上次练习？已确认的成绩会保留。'))return
- data.session={ids:sample(list,n,!!$('order').selectedIndex),exam:!!$('feedback').selectedIndex,size:+$('size').value,pos:0,picks:{},lock:{},done:false}
+ data.session={ids:sample(list,n,!!$('order').selectedIndex),exam:$('feedback').selectedIndex===1,fast:$('feedback').selectedIndex===2,size:+$('size').value,pos:0,picks:{},lock:{},done:false}
  show()
 }
 function question(id,i){
@@ -69,16 +110,16 @@ function question(id,i){
  return `<section id="item${i}"><small>第 ${i+1} 题 · ${type(q)}　${esc(point(q))}</small>
  <h2 style="white-space:pre-wrap">${esc(q.title)}</h2>
  ${q.options.map((v,j)=>`<button class="option ${a.includes(j)?'selected':''}" data-act="pick" data-arg="${i},${j}" aria-pressed="${a.includes(j)}" ${locked||!v?'disabled':''}>${'ABCDEF'[j]}　${esc(v||"原表选项为空")}</button>`).join('')}
- ${locked?`<p class="${correct(q,a)?'good':'bad'}">${!a.length?'未答':correct(q,a)?'正确':'错误'} · 你的答案 ${letters(a)} · 标准答案 ${letters(q.right)}</p>`:s.exam?'交卷后显示答案':btn('grade','确认答案','primary',i,!a.length)}</section>`
+ ${locked?`<p class="${correct(q,a)?'good':'bad'}">${!a.length?'未答':correct(q,a)?'正确':'错误'} · 你的答案 ${letters(a)} · 标准答案 ${letters(q.right)}</p>`:s.exam?'交卷后显示答案':btn('grade','确认答案','primary',i,!a.length)}${s.lock[id]?feedback(id,i):''}</section>`
 }
 function show(jump=true){
- active=true
+ clearTimeout(advance);document.body.classList.add("playing");active=true
  const s=data.session,n=s.ids.length,k=s.pos-s.pos%s.size,graded=Object.keys(s.lock),right=graded.filter(id=>correct(byId.get(id),s.picks[id])).length
- $('app').innerHTML=`<section><h2>${s.done?'本次成绩':s.exam?'模拟测试':'练习模式'} · 已选 ${Object.keys(s.picks).length} / ${n}</h2>
+ $('app').innerHTML=`<section><h2>${s.done?'本次成绩':s.exam?'模拟测试':s.fast?'极速刷题':'练习模式'} · 已选 ${Object.keys(s.picks).length} / ${n}</h2>
  ${s.exam&&!s.done?'交卷前可修改选择':`正确 ${right} · 错误 ${graded.length-right} · 未确认 ${n-graded.length} · 正确率 ${rate(right,s.done?n:graded.length)}`}
- <div class="row">${select('pages','每页题数',[1,5,10,20,50])}${btn('home','返回首页')}</div></section>
+ <div class="row">${select('pages','每页题数',[1,5,10,20,50])}${btn('home','返回首页')}${s.fast&&!s.done&&s.size===1?btn('auto',data.auto?'答对自动跳题：开':'答对自动跳题：关'):''}${s.done?btn('today','下一组训练','primary'):''}</div></section>
  ${s.ids.slice(k,k+s.size).map((id,i)=>question(id,i+k)).join('')}
- <nav>${btn('prev','上一页','','',!k)}${btn('card','答题卡 '+(k/s.size+1)+'/'+Math.ceil(n/s.size))}${btn('next','下一页','','',k+s.size>=n)}${s.done?btn('home','首页','primary'):btn('submit','交卷','primary')}</nav>`
+ <nav>${btn('prev',s.size===1?'上题':'上一页','','',!k)}${btn('card','答题卡 '+(k/s.size+1)+'/'+Math.ceil(n/s.size))}${btn('next',s.size===1?'下题':'下一页','','',k+s.size>=n)}${s.done?btn('home','首页','primary'):btn('submit',s.fast?'完成本组':'交卷','primary')}</nav>`
  $('pages').value=s.size
  save()
  if(jump)scrollTo(0,0)
@@ -90,7 +131,7 @@ function popup(html){
 function card(){
  const s=data.session
  popup(`<h2>答题卡</h2><input id="jump" aria-label="题号" type="number" min="1" max="${s.ids.length}" value="${s.pos+1}">${btn('go','跳题')}
- <p>蓝色已选，绿色正确，红色错误</p><div class="cards">${s.ids.map((id,i)=>btn('jump',i+1,s.lock[id]?correct(byId.get(id),s.picks[id])?'good':'bad':s.picks[id]?'selected':'',i)).join('')}</div>`)
+ <p>深色已选，绿色正确，红色错误</p><div class="cards">${s.ids.map((id,i)=>btn('jump',i+1,s.lock[id]?correct(byId.get(id),s.picks[id])?'good':'bad':s.picks[id]?'selected':'',i)).join('')}</div>`)
 }
 function stats(){
  function groups(fn){
@@ -99,7 +140,7 @@ function stats(){
  const points=groups(q=>[point(q)])
  const weak=points.filter(p=>p.total>p.right&&p.name!=='未标注').sort((a,b)=>a.right/a.total-b.right/b.total).slice(0,3)
  const rows=list=>list.map(p=>`<article>${esc(p.name)}　${p.accuracy}（${p.right}/${p.total}）</article>`).join('')
- popup(`<h2>学习统计</h2>薄弱知识点建议复习　${weak.map(p=>esc(p.name)).join('、')||'暂无推荐'}<h3>模块正确率</h3>${rows(groups(modules))}<h3>知识点正确率</h3>${rows(points)}<h3>每日练习量</h3>${Object.keys(data.daily).sort().reverse().map(d=>`<article>${d}　${data.daily[d]} 题</article>`).join('')||'暂无数据'}`)
+ popup(`<h2>学习统计</h2><p>累计作答 ${summary(bank).total} 次</p>${levels.map((v,i)=>`<article>${v}　${bank.filter(q=>levelOf(data.history[q.id])===i).length} 题</article>`).join('')}<p>答对后间隔 1、2、7 天复习并升级，同日重复答对不升级。蒙对或答错重新复习。</p>薄弱知识点建议复习　${weak.map(p=>esc(p.name)).join('、')||'暂无推荐'}<h3>模块正确率</h3>${rows(groups(modules))}<h3>知识点正确率</h3>${rows(points)}<h3>每日练习量</h3>${Object.keys(data.daily).sort().reverse().map(d=>`<article>${d}　${data.daily[d]} 题</article>`).join('')||'暂无数据'}`)
 }
 const mistakes=()=>bank.filter(q=>data.history[q.id]?.wrong)
 function wrong(){
@@ -123,8 +164,32 @@ function csv(){
  download('错题.csv','\uFEFF'+rows.map(r=>r.map(cell).join(',')).join('\r\n'))
 }
 function act(action,arg){
+ clearTimeout(advance)
  const s=data.session
  switch(action){
+ case 'settings':return settings()
+ case 'setGoal':case 'resetGoal':{
+  const day=$('since').valueAsNumber/86400000,n=+$('goal').value
+  if(!Number.isInteger(day)||day<0||day>localDay())return alert('请填写有效的起始日期')
+  if(action==='setGoal'){
+   if(!Number.isInteger(n)||n<10||n>500)return alert('请输入 10–500 的整数')
+   data.goal=n
+  }else delete data.goal
+  data.startDay=day;$('dialog').close();save();return home()
+ }
+ case 'today':{
+  const next=plan().next
+  if(!next.length){home();return alert('今日任务已完成，可继续自选练习。')}
+  return quick(next)
+ }
+ case 'special':return quick(bank.filter(q=>data.history[q.id]?.[arg]))
+ case 'auto':data.auto=!data.auto;return show(false)
+ case 'guess':case 'star':{
+  const h=data.history[s.ids[arg]]
+  if(action==='guess')uncertain(h)
+  else h.star=!h.star
+  return show(false)
+ }
  case 'start':return start()
  case 'resume':return show()
  case 'home':return home()
@@ -135,11 +200,12 @@ function act(action,arg){
   if(next.length)s.picks[id]=next
   else delete s.picks[id]
   s.pos=i
+  if(s.fast&&!byId.get(id).isMultiple)return confirmOne(i)
   $('item'+i).outerHTML=question(id,i)
-  document.querySelector('#app h2').textContent=(s.exam?'模拟测试':'练习模式')+' · 已选 '+Object.keys(s.picks).length+' / '+s.ids.length
+  document.querySelector('#app h2').textContent=(s.exam?'模拟测试':s.fast?'极速刷题':'练习模式')+' · 已选 '+Object.keys(s.picks).length+' / '+s.ids.length
   return save()
  }
- case 'grade':grade(s.ids[arg]);s.pos=+arg;return show(false)
+ case 'grade':return confirmOne(+arg)
  case 'submit':
   if(!confirm('还有 '+(s.ids.length-Object.keys(s.picks).length)+' 题未选。交卷将确认所有已选答案，未答题计零分。继续？'))return
   s.ids.forEach(grade);s.done=true;s.pos=0;return show()
@@ -215,10 +281,15 @@ async function init(){
   try{restore()}catch{
    blocked=true;$('notice').textContent='本地记录无法读取，暂不覆盖。请恢复兼容备份或清空记录。'
   }
+  if(data.startDay==null&&!blocked){data.startDay=localDay();save()}
   if(data.session&&!data.session.done)show()
   else home()
  }catch(err){$('notice').textContent=err.message;$('app').innerHTML=btn('reload','重新加载')}
  finally{clearTimeout(timer)}
 }
 init()
+
+
+
+
 

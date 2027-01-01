@@ -29,6 +29,7 @@ function check(d){
  for(const [id,h] of Object.entries(d.history)){
   const q=byId.get(id)
   need(obj(h))
+  for(const k of ['star','guess'])if(k in h)need(typeof h[k]==='boolean')
   if("level" in h)need(int(h.level)&&h.level<=5&&int(h.due)&&int(h.day)&&int(h.first)&&typeof h.guess==="boolean"&&typeof h.star==="boolean")
   need(obj(h)&&validAnswer(q,h.last)&&[h.total,h.right,h.wrong,h.streak].every(int)&&h.total>0&&
    h.total===h.right+h.wrong&&h.streak<=h.right&&h.mastered===(h.wrong>0&&(h.level===undefined?h.streak>=3:h.level>=4))&&
@@ -86,6 +87,7 @@ function schedule(h,ok,day){
  h.guess=false
  if(!ok)h.level=1
  else if(old<2)h.level=2
+ else if(h.level===undefined)h.level=old
  else if(day>h.day&&day>=h.due)h.level=Math.min(5,old+1)
  else h.level=old
  if(!ok||!h.due||day>=h.due||old<2)h.due=day+[0,0,1,2,7,14][h.level]
@@ -133,4 +135,6 @@ function plan(day=localDay()){
  return {index,phase,goal,done,newDone,due:due.length,retry,
   next:[...retry.slice(0,10),...list.slice(0,remaining),...retry.slice(10)].slice(0,50)}
 }
+
+
 
