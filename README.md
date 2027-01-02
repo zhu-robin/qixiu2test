@@ -1,4 +1,7 @@
-# 汽车专业在线题库 V2.1
+# V2.1.1 使用前说明
+
+首次打开会显示指引，点顶部「使用说明」可重看。答题时「保存进度」只保存题号和已有选择，不触发确认或交卷。「回到首页」保存后暂停，刷新仍留在首页，点「继续练习」恢复当前题。直接刷新答题页会恢复未交卷练习。多题分页优先保留屏幕上正在操作的题，移出屏幕后取可见面积最大的题。保存失败请留在原标签页并尽快备份 JSON。学习数据仅保存在当前设备的浏览器。
+# 汽车专业在线题库 V2.1.1
 
 静态网站。将仓库根目录作为 HTTP 站点，例如在根目录运行 python -m http.server 8000 --bind 127.0.0.1，打开 http://127.0.0.1:8000/ 。直接双击 index.html 时浏览器可能禁止读取同目录 Excel。独立离线版可直接打开，含完整题库，只供授权本地使用，请勿上传。
 
@@ -19,5 +22,3 @@ SheetJS CE 0.20.3 来自 https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz 的
 
 ## 测试与发布
 Node 24 执行 node training.cjs 和 node audit.cjs 303ad8d，含原始 Git 历史时 node audit.cjs 38fbd2f 可重新生成报告。在安装 Edge 的环境运行 npm install --no-save --package-lock=false playwright-core@1.55.0 后执行 node browser.cjs。无需生产依赖安装。测试详情见 TEST.md，发布与回退见 RELEASE.md，闭源设计见 PRIVATE.md。
-
-

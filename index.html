@@ -1,18 +1,19 @@
 <!doctype html>
 <html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>汽车专业在线题库 V2.1</title>
-<link rel="stylesheet" href="style.css?v=21">
+<title>汽车专业在线题库 V2.1.1</title>
+<link rel="stylesheet" href="style.css?v=211">
 <body><main>
-<header><span>山东职教升学　/　85 天训练</span><button id="theme">深浅色</button></header>
-<h1>汽车专业在线题库 <small>V2.1</small></h1>
+<header><span class="brand">山东职教升学</span>
+<button class="during" data-act="home">‹ 回到首页</button>
+<button class="during" data-act="saveNow">保存进度</button>
+<button id="help" data-act="help">使用说明</button>
+<button id="theme" aria-label="切换深浅色">深浅色</button></header>
+<div role="status" id="saved"></div>
+<h1>汽车专业在线题库 <small>V2.1.1</small></h1>
 <p id="notice" role="status">正在读取本地题库…</p>
 <div id="app"></div>
 <input hidden id="importFile" type="file" accept=".json">
 </main>
 <dialog id="dialog"><button id="close">关闭</button><div id="panel"></div></dialog>
-<script src="xlsx.full.min.js"></script><script src="bank.js"></script><script src="mapping.js"></script><script src="records.js?v=21"></script><script src="app.js?v=21"></script>
+<script src="xlsx.full.min.js"></script><script src="bank.js"></script><script src="mapping.js"></script><script src="records.js?v=211"></script><script src="app.js?v=211"></script>
 </body></html>
-
-
-
-

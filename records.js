@@ -41,6 +41,7 @@ function check(d){
  if(s!==null){
   need(obj(s)&&Array.isArray(s.ids)&&s.ids.length&&s.ids.every(id=>byId.has(id))&&new Set(s.ids).size===s.ids.length&&
    int(s.pos)&&s.pos<s.ids.length&&[1,5,10,20,50].includes(s.size)&&typeof s.exam==='boolean'&&typeof s.done==='boolean'&&obj(s.picks)&&obj(s.lock))
+  if('paused' in s)need(typeof s.paused==='boolean')
   if('fast' in s)need(typeof s.fast==='boolean'&&!(s.fast&&s.exam))
   const ids=new Set(s.ids)
   for(const [id,a] of Object.entries(s.picks))need(ids.has(id)&&validAnswer(byId.get(id),a)&&(!s.done||s.lock[id]))
@@ -135,6 +136,3 @@ function plan(day=localDay()){
  return {index,phase,goal,done,newDone,due:due.length,retry,
   next:[...retry.slice(0,10),...list.slice(0,remaining),...retry.slice(10)].slice(0,50)}
 }
-
-
-

@@ -9,9 +9,58 @@ const unique=a=>[...new Set(a)]
 const btn=(action,title,cls='',arg='',disabled=false)=>`<button data-act="${action}" data-arg="${arg}" class="${cls}" ${disabled?'disabled':''}>${title}</button>`
 const select=(id,name,opts)=>`<label>${name}<select id="${id}">${opts.map(x=>`<option>${esc(x)}</option>`).join('')}</select></label>`
 let active=false,blocked=false
+const guideKey=storageKey+'.guide211'
+if('scrollRestoration' in history)history.scrollRestoration='manual'
+function guide(){
+ popup(`<div class="guide"><small>汽车专业在线题库</small><h2>使用前说明</h2>
+ <article><b>01　从「今日训练」开始</b><p>每组最多 50 题。每天同一道题只计一次进度。想指定题型或模拟测试，可在首页下方选择「自选练习」。</p></article>
+ <article><b>02　看清模式再作答</b><p>极速刷题时，单选和判断点选即判，多选需确认。普通练习每题都要确认。模拟测试交卷后才显示答案。</p></article>
+ <article><b>03　中途离开也能继续</b><p>选项会自动保存在本机。点「保存进度」记住当前题号和未确认选项，不会交卷。点「回到首页」后，选「继续练习」回到原题。</p></article>
+ <article><b>04　换设备前先备份</b><p>新开一组会替换上次练习。请固定使用同一浏览器，避免同时打开多个标签页。换设备或清理缓存前，到首页底部备份 JSON。</p></article>
+ ${btn('dismiss','知道了，开始使用','primary')}</div>`)
+}
+$('dialog').addEventListener('close',()=>{
+ if($('panel').querySelector('.guide'))try{localStorage.setItem(guideKey,'1')}catch{}
+})
+function currentPosition(){
+ const s=data.session
+ if(!active||!s||s.size===1)return
+ const top=document.querySelector('header').getBoundingClientRect().bottom
+ const bottom=document.querySelector('nav').getBoundingClientRect().top
+ const item=$('item'+s.pos)?.getBoundingClientRect()
+ if(item&&item.bottom>top+50&&item.top<bottom-50)return
+ let best=0
+ for(const el of document.querySelectorAll('#app section[id^=item]')){
+  const box=el.getBoundingClientRect()
+  const visible=Math.min(bottom,box.bottom)-Math.max(top,box.top)
+  if(visible>best){s.pos=Number(el.id.slice(4));best=visible}
+ }
+}
+function checkpoint(leave=false){
+ const s=data.session
+ currentPosition()
+ s.paused=leave
+ const ok=save()
+ if(!ok&&leave&&!confirm('进度保存失败。回到首页后请立即备份 JSON，刷新页面可能丢失本次作答。仍要返回吗？')){
+  s.paused=false
+  return
+ }
+ if(leave)home()
+ if(ok)message('已保存到第 '+(s.pos+1)+' 题'+(s.done?'':' · 未交卷'))
+}
+let toast
+function hideMessage(){
+ clearTimeout(toast)
+ $('saved').textContent=''
+}
+function message(text){
+ clearTimeout(toast)
+ $('saved').textContent=text
+ toast=setTimeout(()=>$('saved').textContent='',3000)
+}
 function save(){
- try{if(blocked)throw Error();localStorage.setItem(storageKey,JSON.stringify(data))}
- catch{$('notice').textContent='无法保存进度，请导出备份并检查浏览器存储。'}
+ try{if(blocked)throw Error();localStorage.setItem(storageKey,JSON.stringify(data));if($('notice').textContent.startsWith('无法保存'))$('notice').textContent='';return true}
+ catch{$('notice').textContent='无法保存进度，请导出备份并检查浏览器存储。';message('保存失败，请先备份');return false}
 }
 function summary(list){
  let total=0,right=0,count=0,wrong=0
@@ -31,7 +80,7 @@ function dashboard(h){
  <div class="desc">新题 ${p.newDone}　复习 ${p.done-p.newDone}　待订正 ${p.retry.length}</div>
  ${resume?btn('resume','继续练习 · 第 '+(s.pos+1)+' 题  →','launch'):p.next.length?btn('today','开始训练 · '+p.next.length+' 题  →','launch'):btn('stats','今日完成 · 查看统计','launch')}
  </div><div class="dial" style="--fill:${pct*3.6}deg"><div><b>${p.done}</b><span>/ ${p.goal} 题</span></div></div>
- <div class="herofoot"><span>每题每天计一次 · 到期未练 ${p.due} 题</span>${btn('settings','计划设置')}</div></section>
+ <div class="herofoot"><span>每日去重 · 到期未练 ${p.due} 题</span>${btn('settings','计划设置')}</div></section>
  <section class="overview"><div class="metrics"><b>题库进度</b><span>${h.count} / ${bank.length}　${rate(h.count,bank.length)}</span></div>
  <progress value="${h.count}" max="${bank.length}"></progress>
  <div class="metrics"><div>累计正确率<b>${h.accuracy}</b></div><div>待复习错题<b>${h.wrong}</b></div><div>稳定掌握<b>${count(x=>x?.level===5)}</b></div></div></section>
@@ -65,6 +114,7 @@ function confirmOne(i){
 }
 
 function home(){
+ hideMessage()
  clearTimeout(advance);document.body.classList.remove('playing')
  if(data.startDay==null)data.startDay=localDay()
  active=false
@@ -113,18 +163,21 @@ function question(id,i){
  ${locked?`<p class="${correct(q,a)?'good':'bad'}">${!a.length?'未答':correct(q,a)?'正确':'错误'} · 你的答案 ${letters(a)} · 标准答案 ${letters(q.right)}</p>`:s.exam?'交卷后显示答案':btn('grade','确认答案','primary',i,!a.length)}${s.lock[id]?feedback(id,i):''}</section>`
 }
 function show(jump=true){
+ hideMessage()
  clearTimeout(advance);document.body.classList.add("playing");active=true
  const s=data.session,n=s.ids.length,k=s.pos-s.pos%s.size,graded=Object.keys(s.lock),right=graded.filter(id=>correct(byId.get(id),s.picks[id])).length
  $('app').innerHTML=`<section><h2>${s.done?'本次成绩':s.exam?'模拟测试':s.fast?'极速刷题':'练习模式'} · 已选 ${Object.keys(s.picks).length} / ${n}</h2>
  ${s.exam&&!s.done?'交卷前可修改选择':`正确 ${right} · 错误 ${graded.length-right} · 未确认 ${n-graded.length} · 正确率 ${rate(right,s.done?n:graded.length)}`}
- <div class="row">${select('pages','每页题数',[1,5,10,20,50])}${btn('home','返回首页')}${s.fast&&!s.done&&s.size===1?btn('auto',data.auto?'答对自动跳题：开':'答对自动跳题：关'):''}${s.done?btn('today','下一组训练','primary'):''}</div></section>
+ <progress aria-label="已选进度" max="${n}" value="${Object.keys(s.picks).length}"></progress><div class="row">${select('pages','每页题数',[1,5,10,20,50])}${s.fast&&!s.done&&s.size===1?btn('auto',data.auto?'答对自动跳题：开':'答对自动跳题：关'):''}${s.done?btn('today','下一组训练','primary'):''}</div></section>
  ${s.ids.slice(k,k+s.size).map((id,i)=>question(id,i+k)).join('')}
- <nav>${btn('prev',s.size===1?'上题':'上一页','','',!k)}${btn('card','答题卡 '+(k/s.size+1)+'/'+Math.ceil(n/s.size))}${btn('next',s.size===1?'下题':'下一页','','',k+s.size>=n)}${s.done?btn('home','首页','primary'):btn('submit',s.fast?'完成本组':'交卷','primary')}</nav>`
+ <nav>${btn('prev',s.size===1?'上题':'上一页','','',!k)}${btn('card','答题卡 '+(k/s.size+1)+'/'+Math.ceil(n/s.size))}${btn('next',s.size===1?'下题':'下一页','','',k+s.size>=n)}${s.done?btn('home','回首页','primary'):btn('submit',s.fast?'完成本组':'交卷','primary')}</nav>`
+ s.paused=false
  $('pages').value=s.size
  save()
- if(jump)scrollTo(0,0)
+ if(jump){scrollTo(0,0);if(s.size>1&&s.pos!==k)$('item'+s.pos).scrollIntoView()}
 }
 function popup(html){
+ clearTimeout(advance)
  $('panel').innerHTML=html
  $('dialog').showModal();$('dialog').scrollTop=0
 }
@@ -191,8 +244,11 @@ function act(action,arg){
   return show(false)
  }
  case 'start':return start()
+ case 'help':return guide()
+ case 'dismiss':return $('dialog').close()
+ case 'saveNow':if(active)checkpoint();return
  case 'resume':return show()
- case 'home':return home()
+ case 'home':return checkpoint(true)
  case 'pick':{
   const [i,j]=arg.split(',').map(Number),id=s.ids[i],a=s.picks[id]||[]
   if(s.lock[id]||s.done)return
@@ -202,6 +258,7 @@ function act(action,arg){
   s.pos=i
   if(s.fast&&!byId.get(id).isMultiple)return confirmOne(i)
   $('item'+i).outerHTML=question(id,i)
+  document.querySelector('#app progress').value=Object.keys(s.picks).length
   document.querySelector('#app h2').textContent=(s.exam?'模拟测试':s.fast?'极速刷题':'练习模式')+' · 已选 '+Object.keys(s.picks).length+' / '+s.ids.length
   return save()
  }
@@ -214,7 +271,7 @@ function act(action,arg){
   if(pos>=0&&pos<s.ids.length){s.pos=pos;show()}
   return
  }
- case 'card':return card()
+ case 'card':currentPosition();return card()
  case 'go':case 'jump':{
   const n=action==='go'?+$('jump').value-1:+arg
   if(!Number.isInteger(n)||n<0||n>=s.ids.length)return alert('题号超出范围')
@@ -237,7 +294,7 @@ function act(action,arg){
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b)act(b.dataset.act,b.dataset.arg)})
 $('app').onchange=e=>{
- if(e.target.id==='pages'){data.session.size=+e.target.value;show()}
+ if(e.target.id==='pages'){currentPosition();data.session.size=+e.target.value;show()}
  else if(!active){if(e.target.id==='module')updatePoints();countPool()}
 }
 $('close').onclick=()=>$('dialog').close()
@@ -261,6 +318,15 @@ $('importFile').onchange=async e=>{
 }
 try{document.body.classList.toggle('dark',localStorage.getItem(storageKey+'.dark')==='true'||(!localStorage.getItem(storageKey+'.dark')&&matchMedia('(prefers-color-scheme:dark)').matches))}catch{}
 $('theme').onclick=()=>{const on=document.body.classList.toggle('dark');try{localStorage.setItem(storageKey+'.dark',on)}catch{}}
+// Only update the stored position when scrolling changed it.
+function saveVisible(){
+ if(!active||!data.session||data.session.size===1||$('dialog').open)return
+ const old=data.session.pos
+ currentPosition()
+ if(old!==data.session.pos)save()
+}
+window.addEventListener('pagehide',saveVisible)
+document.addEventListener('visibilitychange',()=>{if(document.hidden)saveVisible()})
 async function init(){
  const timer=setTimeout(()=>$('notice').textContent='网络较慢，仍在加载题库，请稍候…',2500)
  try{
@@ -282,14 +348,12 @@ async function init(){
    blocked=true;$('notice').textContent='本地记录无法读取，暂不覆盖。请恢复兼容备份或清空记录。'
   }
   if(data.startDay==null&&!blocked){data.startDay=localDay();save()}
-  if(data.session&&!data.session.done)show()
+  if(data.session&&!data.session.done&&!data.session.paused)show()
   else home()
+  let first=true
+  try{first=!localStorage.getItem(guideKey)}catch{}
+  if(first)guide()
  }catch(err){$('notice').textContent=err.message;$('app').innerHTML=btn('reload','重新加载')}
  finally{clearTimeout(timer)}
 }
 init()
-
-
-
-
-
